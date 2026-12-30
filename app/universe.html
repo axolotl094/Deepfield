@@ -56,6 +56,10 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;bo
 @media(max-width:760px){#find{width:calc(100% - 210px);min-width:140px}#rail{left:16px;top:38%}#card{left:18px;bottom:196px}#card h1{font-size:24px}#time{left:14px;right:14px;bottom:14px;width:auto}}
 @media(max-height:620px) and (min-width:761px){#rail button{height:33px}#mark{top:11px}#card h1{font-size:25px}#rail{transform:translateY(-62%)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* phones */
+@media(max-width:520px){#find{left:14px;width:calc(100% - 186px)}#q{font-size:16px;padding:0 10px 0 38px}#top{right:14px;gap:6px}.pill{padding:0 14px}#rail{top:72px;transform:none}#rail button{height:35px}#mark{top:12px}#rail ol:before{top:18px;bottom:18px}#card{bottom:174px}#kin button{padding:0 10px}#toast{bottom:auto;top:44%}#hits{width:min(300px,calc(100vw - 28px))}}
+/* phones held sideways */
+@media(max-height:480px){#find{left:14px;width:220px}#rail{left:16px;top:64px;transform:none}#rail button{height:29px}#mark{top:9px}#rail ol:before{top:15px;bottom:15px}#span,#card p+p,#kin{display:none}#card{left:18px;bottom:14px}#card h1{font-size:22px}#time{left:auto;right:14px;bottom:14px;width:250px;padding:10px 12px}.seg{margin-top:8px}.seg button{height:30px}}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="3D map of space. Drag to rotate, scroll to zoom, click a name to fly there, double click to hide or show the controls."></canvas>
 <div id="ui">
@@ -164,8 +168,8 @@ function model(o){if(o.m)return o.m;
   else if(n.startsWith('Helix')){shell(380,.55,.45,.14,TEAL);shell(420,.85,.7,.12,RED);G_(0,0,0,.05,WHITE,1)}
   else if(n.startsWith('Dumbbell')){cloud(200,0,.42,.3,.18,.2,TEAL);cloud(200,0,-.42,.3,.18,.2,TEAL);cloud(140,.45,0,.15,.3,.2,RED);cloud(140,-.45,0,.15,.3,.2,RED);G_(0,0,0,.05,WHITE,1)}
   else if(n.startsWith('Crab')){cloud(260,0,0,.32,.24,.2,BLUE);for(let f=0;f<45;f++){let t=T(),x=.25*Math.cos(t),y=.18*Math.sin(t);for(let k=0;k<12;k++){x+=Math.cos(t)*.05+N()*.035;y+=Math.sin(t)*.035+N()*.03;G_(x,y,N()*.2,.045,f%3?GOLD:RED,.3)}}G_(0,0,0,.04,WHITE,1)}
-  else if(n.startsWith('Lagoon')){cloud(380,-.25,.05,.28,.2,.15,PINK);cloud(320,.35,-.05,.25,.18,.15,RED);cloud(120,-.3,.08,.07,.06,.05,'#ffd6c8',.09,.22);lane(230,-.05,.55,.12,-.55,.035,.05);lane(70,.12,-.1,.6,-.3,.04);stars(90,.3,[WHITE,'#afc3ff'])}
-  else if(n.startsWith('Orion')){cloud(420,0,0,.28,.22,.2,PINK);cloud(160,.45,.28,.22,.14,.1,RED);cloud(160,-.4,-.35,.2,.2,.1,'#9a5fb0');cloud(130,.02,.02,.08,.07,.05,'#bfe8d8',.09,.22);cloud(90,.05,.62,.14,.1,.05,BLUE);lane(90,.45,.5,.08,.1,.05);stars(4,.05,[WHITE],.03);stars(100,.4,[WHITE,'#afc3ff'])}
+  else if(n.startsWith('Lagoon')){cloud(380,-.25,.05,.28,.2,.15,PINK);cloud(320,.35,-.05,.25,.18,.15,RED);cloud(44,-.3,.08,.085,.075,.06,'#ffd6c8',.09,.13);lane(230,-.05,.55,.12,-.55,.035,.05);lane(70,.12,-.1,.6,-.3,.04);stars(90,.3,[WHITE,'#afc3ff'])}
+  else if(n.startsWith('Orion')){cloud(420,0,0,.28,.22,.2,PINK);cloud(160,.45,.28,.22,.14,.1,RED);cloud(160,-.4,-.35,.2,.2,.1,'#9a5fb0');cloud(46,.02,.02,.1,.085,.06,'#bfe8d8',.09,.13);cloud(90,.05,.62,.14,.1,.05,BLUE);lane(90,.45,.5,.08,.1,.05);stars(4,.05,[WHITE],.03);stars(100,.4,[WHITE,'#afc3ff'])}
   else if(n.startsWith('Horsehead')){cloud(600,0,.15,.45,.3,.1,RED);for(let k=0;k<260;k++)D(N()*.45,-.55+N()*.16,-.2,.12*(.5+R()),.6);for(const [x,y,sx,sy,m] of [[0,-.25,.07,.16,120],[.07,.06,.09,.09,90],[.2,.08,.09,.045,60],[-.04,.17,.04,.05,30]])for(let k=0;k<m;k++)D(x+N()*sx*.7,y+N()*sy*.7,-.25,.05,.75);stars(60,.5,[WHITE])}
   else if(n.startsWith('Trifid')){cloud(520,0,-.15,.24,.22,.15,PINK);cloud(260,0,.55,.24,.18,.12,BLUE);for(const t of [1.57,3.67,5.76])lane(100,0,-.15,.55*Math.cos(t),-.15+.55*Math.sin(t),.022,.05);stars(30,.15,[WHITE])}
   else if(n.startsWith('Eagle')){cloud(450,0,0,.35,.3,.2,TEAL);cloud(280,0,0,.55,.45,.2,RED);for(const [x,top] of [[-.18,.25],[.02,.05],[.2,-.1]])lane(110,x,-.6,x+.06,top,.03,.055);stars(120,.4,[WHITE,'#afc3ff'])}
@@ -479,7 +483,7 @@ cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type!=='point
  if(lastTap&&t-lastTap[2]<320&&Math.hypot(lastTap[0]-e.clientX,lastTap[1]-e.clientY)<40){lastTap=null;clearTimeout(tapT);toggle();return}
  lastTap=[e.clientX,e.clientY,t];const o=nearest(e.clientX,e.clientY,34);if(o)tapT=setTimeout(()=>fly(o),330)}; // wait, in case it is a double tap
 cv.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0015),o=f<1&&nearest(e.clientX,e.clientY,60);if(o){if(o!==sel)pick(o);cam.t=cam.t.map((v,i)=>v+(o.p[i]-v)*Math.min(1,(1-f)*1.8))}zoom(f)},{passive:false});
-addEventListener('resize',()=>{railAt='';size()});
+addEventListener('resize',()=>{railAt='';size()});if(innerWidth<=520)$('q').placeholder='Search';
 place();speedUI();setPaused(false);card();clock();size();document.fonts&&document.fonts.ready.then(()=>{block();draw()});
 const WALL=location.hash.startsWith('#wallpaper');let place_={place:'Bengaluru',lat:12.97,lon:77.59},view='map';
 function homeClock(){const n=new Date();$('hTime').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});$('hDate').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});

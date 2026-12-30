@@ -52,3 +52,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;background:none;bo
 @media(max-width:760px){#find{width:calc(100% - 210px);min-width:140px}#rail{left:16px;top:38%}#card{left:18px;bottom:196px}#card h1{font-size:24px}#time{left:14px;right:14px;bottom:14px;width:auto}}
 @media(max-height:620px) and (min-width:761px){#rail button{height:33px}#mark{top:11px}#card h1{font-size:25px}#rail{transform:translateY(-62%)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* phones */
+@media(max-width:520px){#find{left:14px;width:calc(100% - 186px)}#q{font-size:16px;padding:0 10px 0 38px}#top{right:14px;gap:6px}.pill{padding:0 14px}#rail{top:72px;transform:none}#rail button{height:35px}#mark{top:12px}#rail ol:before{top:18px;bottom:18px}#card{bottom:174px}#kin button{padding:0 10px}#toast{bottom:auto;top:44%}#hits{width:min(300px,calc(100vw - 28px))}}
+/* phones held sideways */
+@media(max-height:480px){#find{left:14px;width:220px}#rail{left:16px;top:64px;transform:none}#rail button{height:29px}#mark{top:9px}#rail ol:before{top:15px;bottom:15px}#span,#card p+p,#kin{display:none}#card{left:18px;bottom:14px}#card h1{font-size:22px}#time{left:auto;right:14px;bottom:14px;width:250px;padding:10px 12px}.seg{margin-top:8px}.seg button{height:30px}}

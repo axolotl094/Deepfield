@@ -261,7 +261,7 @@ cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type!=='point
  if(lastTap&&t-lastTap[2]<320&&Math.hypot(lastTap[0]-e.clientX,lastTap[1]-e.clientY)<40){lastTap=null;clearTimeout(tapT);toggle();return}
  lastTap=[e.clientX,e.clientY,t];const o=nearest(e.clientX,e.clientY,34);if(o)tapT=setTimeout(()=>fly(o),330)}; // wait, in case it is a double tap
 cv.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0015),o=f<1&&nearest(e.clientX,e.clientY,60);if(o){if(o!==sel)pick(o);cam.t=cam.t.map((v,i)=>v+(o.p[i]-v)*Math.min(1,(1-f)*1.8))}zoom(f)},{passive:false});
-addEventListener('resize',()=>{railAt='';size()});
+addEventListener('resize',()=>{railAt='';size()});if(innerWidth<=520)$('q').placeholder='Search';
 place();speedUI();setPaused(false);card();clock();size();document.fonts&&document.fonts.ready.then(()=>{block();draw()});
 const WALL=location.hash.startsWith('#wallpaper');let place_={place:'Bengaluru',lat:12.97,lon:77.59},view='map';
 function homeClock(){const n=new Date();$('hTime').textContent=n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});$('hDate').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});

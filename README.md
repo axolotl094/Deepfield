@@ -3,6 +3,10 @@
 A Linux desktop for astronomers and space lovers. Your wallpaper is a live, 3D map of the universe.
 It runs on top of the desktop you already have.
 
+### [▶ Try the universe in your browser](https://axolotl094.github.io/Deepfield/)
+
+Nothing to install. It works on phones too: drag to turn, pinch or scroll to zoom, tap a name to fly there, and search for anything from Titan to the Crab Nebula.
+
 ![The Deep Field desktop](screenshots/desktop.png)
 
 ## What it does
@@ -25,7 +29,7 @@ On GNOME:
 
 ## Just want the map?
 
-Download [`app/universe.html`](app/universe.html) and open it in any browser, on any computer. It is one file and works offline.
+[Open it in your browser](https://axolotl094.github.io/Deepfield/), or download [`app/universe.html`](app/universe.html) to use it offline. It is one file and works on any computer.
 
 ## Which desktops does it work on?
 
