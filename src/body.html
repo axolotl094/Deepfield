@@ -1,0 +1,17 @@
+<canvas id="c" tabindex="0" aria-label="3D map of space. Drag to rotate, scroll to zoom, click a name to fly there, double click to hide or show the controls."></canvas>
+<div id="ui">
+ <nav id="rail" aria-label="Scale"><ol>
+  <li><button data-go="local">Galaxies</button></li><li><button data-go="galaxy">Milky Way</button></li><li><button data-go="neigh">Clusters and nebulae</button></li><li><button data-go="near">Nearby stars</button></li><li><button data-go="solar">Solar system</button></li><li><button data-go="inner">Inner planets</button></li>
+  <span id="mark" aria-hidden="true"></span></ol><div id="span"></div></nav>
+ <div id="find"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#A3AFD6" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input id="q" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="hits" placeholder="Search Saturn, M42…" aria-label="Search objects"><div id="hits" role="listbox" hidden></div></div>
+ <div id="top"><button class="pill" id="info" aria-expanded="false" aria-controls="about">About</button><button class="pill" id="hide">Hide</button></div>
+ <div id="about" hidden><p>Drag to rotate, scroll or pinch to zoom, click a name to fly there. Double tap to hide or show the controls, or press H.</p><p>Real: planet and dwarf planet positions, tilts, sizes and spin, Earth's coastlines, star positions and motions. Moons are within a few degrees of their true place. Only major moons are shown.</p><p>Illustrative: planet surfaces, the shapes of nebulae, clusters and galaxies, and the Milky Way's spiral.</p><p>Stars: HYG catalogue, CC BY-SA 4.0. Coastlines: Natural Earth.</p></div>
+ <section id="card"><div id="words" aria-live="polite"><h1></h1><p></p><p></p></div><div id="kin"></div></section>
+ <section id="time" aria-label="Time"><div id="clock"></div><div id="note"></div>
+  <div class="seg"><button id="live" aria-pressed="true">Real time</button><button id="fast" aria-pressed="false">Fast</button></div>
+  <div id="speed" hidden><button class="ico" id="pause" aria-label="Pause"></button><output id="rate"></output><button class="ico" id="slower" aria-label="Slower"><svg aria-hidden="true" width="14" height="14" stroke="currentColor" stroke-width="2"><path d="M2 7h10"/></svg></button><button class="ico" id="faster" aria-label="Faster"><svg aria-hidden="true" width="14" height="14" stroke="currentColor" stroke-width="2"><path d="M2 7h10M7 2v10"/></svg></button></div>
+ </section>
+</div>
+<div id="home"><div id="hTime"></div><div id="hDate"></div><div id="hSky"></div></div>
+<button id="chip" class="pill">Map controls</button>
+<div id="toast" role="status"></div>

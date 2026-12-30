@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Dock</title>
+<style>
+@font-face{font-family:'Space Grotesk';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-weight:300 700}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none;-webkit-user-select:none}
+body{color:#E6EBFA;font:400 14px/1.35 'Space Grotesk',system-ui,sans-serif}
+#dock{position:absolute;inset:0;will-change:transform}
+#bg{position:absolute;left:8px;border-radius:20px;border:1px solid #2A355F;background:rgba(11,16,34,.94)}
+.item{position:absolute;left:0;top:0;padding:0;border:0;background:none;outline:0;transform-origin:0 50%;will-change:transform}
+.item img,.item .none{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.item .none{color:#E6EBFA;border-radius:28%;background:#24305E;display:grid;place-items:center;font-size:58px;font-weight:600}
+.item:focus-visible{outline:4px solid #8FA8FF;outline-offset:3px;border-radius:24px}
+.dot{position:absolute;left:0;top:0;width:4px;border-radius:2px;background:#8FA8FF;will-change:transform;transition:height .2s,background .2s,opacity .2s}
+.line{position:absolute;left:0;top:0;height:1px;background:#33407A;will-change:transform}
+#tip,#menu{position:absolute;left:0;top:0;border:1px solid #2A355F;background:#0B1022;pointer-events:none}
+#tip{padding:6px 13px;border-radius:14px;white-space:nowrap;max-width:250px;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .14s}#tip.on{opacity:1}
+#menu{width:236px;padding:7px;border-radius:18px;visibility:hidden;opacity:0;transition:opacity .12s}#menu.on{visibility:visible;opacity:1;pointer-events:auto}
+#menu button{font:inherit;color:inherit;display:block;width:100%;padding:8px 11px;border:0;border-radius:11px;background:none;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menu button:hover,#menu button:focus-visible{background:#24305E;outline:0}#menu hr{border:0;border-top:1px solid #1F294C;margin:5px 8px}#menu h2{margin:0;padding:6px 11px 7px;font-size:14px;font-weight:600}
+</style></head><body>
+<div id="dock" role="toolbar" aria-label="Dock" aria-orientation="vertical"><div id="bg"></div></div><div id="tip" role="tooltip"></div><div id="menu" role="menu"></div>
+<script>
+const $=i=>document.getElementById(i),app=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.deepfield,tell=o=>app&&app.postMessage(JSON.stringify(o));
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),REST=128;           // icons are drawn at 128 px and scaled down, so they stay sharp
+const EDGE=8,PAD=9,GAP=9,GROW=.62,REACH=1.9;                                   // how much the hovered icon grows, and how many neighbours join in
+let items=[],nodes=new Map(),covered=false,peek=false,inside=false,mouseY=0,power=0,slide=0,H=innerHeight,size=42,drag=null,menuFor=null,raf=0,last=0,region='',tipFor=null;
+const node=(id,make)=>{let n=nodes.get(id);if(!n){n=make();nodes.set(id,n)}return n};
+function build(){const seen=new Set();
+ items.forEach((it,i)=>{seen.add(it.id);const n=node(it.id,()=>{const b=document.createElement('button');b.type='button';b.className='item';b.style.width=b.style.height=REST+'px';const d=document.createElement('div');d.className='dot';$('dock').append(b,d);
+   const o={b,d,y:null,s:1,hop:0,src:null,fresh:1};b.onclick=()=>{if(!drag)press(o.it)};b.onauxclick=e=>{if(e.button===1)tell({do:'new',app:o.it.id})};b.oncontextmenu=e=>{e.preventDefault();openMenu(o.it)};
+   b.onpointerdown=e=>{if(e.button===0&&o.it.pinned)drag={o,from:e.clientY,on:false}};b.onfocus=()=>{if(b.matches(':focus-visible')){mouseY=o.at||0;go()}};return o});
+  n.it=it;n.i=i;if(n.src!==it.icon){n.src=it.icon;n.b.textContent='';if(it.icon){const m=new Image;m.draggable=false;m.alt='';m.onerror=()=>letter(n);m.src=it.icon;n.b.append(m)}else letter(n)}
+  n.b.setAttribute('aria-label',it.name+(it.wins.length?`, ${it.wins.length} open`:''));
+  const on=it.wins.some(w=>w.active&&!w.min),open=it.wins.length,away=open&&it.wins.every(w=>w.min);n.d.style.height=on?'18px':'5px';n.dh=on?18:5;n.d.style.opacity=open?(away?.45:1):0;n.d.style.background=on?'#F2B56B':'#8FA8FF';if(!it.busy)n.busy=false;else if(!n.busy){n.busy=true;n.t0=performance.now()}});
+ for(const [id,n] of nodes)if(!seen.has(id)){n.b.remove();n.d.remove();nodes.delete(id)}
+ if(menuFor&&!seen.has(menuFor))closeMenu();
+ const lines=items.filter((it,i)=>i&&(items[i-1].tool&&!it.tool||items[i-1].pinned&&!it.pinned)).map(it=>it.id);document.querySelectorAll('.line').forEach(l=>l.remove());for(const n of nodes.values())n.line=null;
+ for(const id of lines){const l=document.createElement('div');l.className='line';$('dock').append(l);nodes.get(id).line=l}}
+function letter(n){n.b.textContent='';const e=document.createElement('span');e.className='none';e.textContent=(n.it.name[0]||'?').toUpperCase();n.b.append(e)}
+function update(m){items=m.items;covered=m.covered;build();fit();go()}
+function fit(){H=innerHeight;const extra=[...nodes.values()].filter(n=>n.line).length*11,n=items.length||1;size=Math.max(24,Math.min(42,(H-24-2*PAD-extra-(n-1)*GAP)/n))}
+// ---- layout: resting places first, then everything around the cursor swells ----
+function layout(order){let y=0;const rest=[];for(const n of order){if(n.line)y+=11;rest.push(y+size/2);y+=size+GAP}const total=y-GAP,top=(H-total)/2,u=mouseY-top,span=size+GAP;
+ const scale=rest.map(c=>{const d=Math.abs(c-u)/span/REACH;return 1+(d<1?GROW*power*Math.pow(Math.cos(d*Math.PI/2),2):0)});
+ let z=0;const at=[],ends=[];order.forEach((n,i)=>{if(n.line)z+=11;const h=size*scale[i];at.push(z+h/2);ends.push([rest[i]-size/2,rest[i]+size/2,z,z+h]);z+=h+GAP});z-=GAP;
+ // keep whatever is under the cursor under the cursor
+ let m=u;if(power>0&&ends.length){const f=ends[0],e=ends[ends.length-1];if(u<=f[0])m=f[2]+(u-f[0]);else if(u>=e[1])m=e[3]+(u-e[1]);else for(let i=0;i<ends.length;i++){const [a,b,c,d]=ends[i];if(u<=b){m=u<a?(ends[i-1][3]+(u-ends[i-1][1])/(a-ends[i-1][1])*(c-ends[i-1][3])):c+(u-a)/(b-a)*(d-c);break}}}
+ const shift=top+(u-m);return{scale,at:at.map(v=>v+shift),from:shift-PAD,to:shift+z+PAD}}
+function frame(t){raf=0;const dt=Math.min(.05,(t-last)/1000||.016);last=t;const ease=k=>calm.matches?1:1-Math.exp(-dt*k),near=(a,b,k,e)=>{const v=a+(b-a)*ease(k);return Math.abs(v-b)<e?b:v};
+ const out=covered&&!peek&&!menuFor&&!drag,live=(inside||menuFor)&&!out&&!(drag&&drag.on);power=near(power,live?1:0,live?16:11,.002);slide=near(slide,out?1:0,out?10:16,.002);
+ let order=[...nodes.values()].sort((a,b)=>a.i-b.i),busy=power!==(live?1:0)||slide!==(out?1:0);
+ if(drag&&drag.on){order=order.filter(n=>n!==drag.o);const y=drag.y,firstPin=order.findIndex(n=>n.it.pinned),pins=order.filter(n=>n.it.pinned).length,L=layout(order);let k=firstPin<0?order.length:firstPin;for(let i=0;i<pins;i++)if(y>L.at[firstPin+i])k=firstPin+i+1;order.splice(k,0,drag.o);drag.order=order}
+ const L=layout(order),wide=size+2*PAD;
+ order.forEach((n,i)=>{let want=L.at[i];if(drag&&drag.on&&n===drag.o)want=drag.y;if(n.y===null)n.y=want;
+  // follow the swell exactly, but glide when the order changes
+  if(n.home!==i||n.glide){if(n.home!==undefined&&n.home!==i)n.glide=1;n.y=near(n.y,want,18,.3);if(n.y===want)n.glide=0;else busy=true}else n.y=want;n.home=i;
+  n.fresh=near(n.fresh,0,12,.01);if(n.fresh)busy=true;let hop=0;if(n.busy&&!calm.matches){hop=Math.abs(Math.sin((t-n.t0)/1000*5.2))*11;busy=true}
+  const s=L.scale[i]*(1-n.fresh*.6)*(drag&&drag.on&&n===drag.o?1.15:1),px=size*s,x=EDGE+PAD+hop;n.at=n.y;n.px=px;
+  n.b.style.transform=`translate3d(${x.toFixed(2)}px,${(n.y-REST/2).toFixed(2)}px,0) scale(${(px/REST).toFixed(4)})`;n.b.style.opacity=(1-n.fresh).toFixed(2);n.b.style.zIndex=drag&&drag.o===n?3:1;
+  n.d.style.transform=`translate3d(${EDGE+2.500}px,${(n.y-n.dh/2).toFixed(2)}px,0)`;if(n.line){n.line.style.width=size-8+'px';n.line.style.transform=`translate3d(${EDGE+PAD+4}px,${(n.y-px/2-(11+GAP)/2).toFixed(2)}px,0)`}});
+ const g=$('bg').style;g.display=order.length?'block':'none';g.width=wide+'px';g.top=L.from.toFixed(1)+'px';g.height=(L.to-L.from).toFixed(1)+'px';$('dock').style.transform=slide?`translate3d(${(-slide*(EDGE+wide+4)).toFixed(1)}px,0,0)`:'none';
+ // name beside the icon
+ let hit=null;if(inside&&!menuFor&&!drag&&power>.3)hit=order.find(n=>Math.abs(n.y-mouseY)<=(n.px+GAP)/2)||null;const tip=$('tip');if(hit){if(tipFor!==hit){tipFor=hit;tip.textContent=hit.it.name}tip.style.transform=`translate3d(${(EDGE+PAD+hit.px+14).toFixed(1)}px,${(hit.y-15).toFixed(1)}px,0)`}else tipFor=null;tip.classList.toggle('on',!!hit);
+ // only this area takes the mouse; the rest of the screen stays clickable
+ const r=menuFor?[0,0,innerWidth,H]:out?[0,0,3,H]:[0,L.from-6,inside?EDGE+PAD+size*(1+GROW)+10:EDGE+wide+4,L.to-L.from+12],key=r.map(Math.round).join(' ');if(!busy&&key!==region){region=key;tell({do:'region',r:key.split(' ').map(Number)})}
+ if(busy)raf=requestAnimationFrame(frame)}
+function go(){if(!raf){last=performance.now()-16;raf=requestAnimationFrame(frame)}}
+// ---- mouse ----
+let leave=0,gone=0;
+// WebKit can send one made-up move, often at 0,0, just after the cursor has left: it must not open the dock
+addEventListener('pointermove',e=>{if(!e.clientX&&!e.clientY||!inside&&performance.now()-gone<60)return;if(menuFor){hold(e);return}clearTimeout(leave);mouseY=e.clientY;inside=true;if(covered)peek=true;if(drag&&!e.buttons)drag=null;if(drag){if(!drag.on&&Math.abs(e.clientY-drag.from)>7){drag.on=true;inside=false}drag.y=e.clientY}go()});
+function left(){if(menuFor){menuT=menuT||setTimeout(closeMenu,700);return}gone=performance.now();inside=false;clearTimeout(leave);leave=setTimeout(()=>{peek=false;go()},covered?260:0);go()}
+document.documentElement.addEventListener('pointerleave',left);          // the desktop also calls left() itself, which is more reliable
+addEventListener('pointerup',()=>{if(!drag)return;const d=drag;if(d.on&&d.order){d.order.forEach((n,i)=>n.i=i);tell({do:'order',apps:d.order.filter(n=>n.it.pinned).map(n=>n.it.id)});setTimeout(()=>{drag=null;go()},0)}else drag=null;go()});
+function press(it){if(it.wins.length>1)openMenu(it);else tell({do:'click',app:it.id})}
+// ---- menu ----
+let menuT=0;function hold(e){const r=$('menu').getBoundingClientRect(),n=nodes.get(menuFor),near_=e.clientX<r.right+16&&e.clientY>Math.min(r.top,n.y-40)-16&&e.clientY<Math.max(r.bottom,n.y+40)+16;if(near_){clearTimeout(menuT);menuT=0}else if(!menuT)menuT=setTimeout(closeMenu,450)}
+function openMenu(it){if(it.tool){tell({do:'click',app:it.id});return}menuFor=it.id;clearTimeout(menuT);menuT=0;const m=$('menu');m.textContent='';const add=(t,f)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=t;b.onclick=()=>{closeMenu();f()};m.append(b)},line=()=>m.append(document.createElement('hr')),h=document.createElement('h2');h.textContent=it.name;m.append(h);
+ for(const w of it.wins)add((w.min?'– ':'')+w.title,()=>tell({do:'focus',app:it.id,win:w.id}));if(it.wins.length)line();
+ if(it.known){if(!it.actions.some(a=>/new.*window/i.test(a[0]+a[1])))add(it.wins.length?'New window':'Open',()=>tell({do:'new',app:it.id}));for(const [a,t] of it.actions)add(t,()=>tell({do:'new',app:it.id,action:a}));line();add(it.pinned?'Remove from dock':'Keep in dock',()=>tell({do:'pin',app:it.id,on:!it.pinned}))}
+ if(it.wins.length)add(it.wins.length>1?`Close all ${it.wins.length} windows`:'Close',()=>tell({do:'quit',app:it.id}));
+ const n=nodes.get(it.id);m.style.transform=`translate3d(${EDGE+PAD+size*(1+GROW)+12}px,${Math.round(Math.max(8,Math.min(H-m.offsetHeight-8,n.y-m.offsetHeight/2)))}px,0)`;m.classList.add('on');mouseY=n.y;go()}
+function closeMenu(){clearTimeout(menuT);menuT=0;menuFor=null;inside=false;peek=false;$('menu').classList.remove('on');go()}
+addEventListener('pointerdown',e=>{if(menuFor&&!$('menu').contains(e.target)&&!e.target.closest('.item'))closeMenu()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});addEventListener('contextmenu',e=>e.preventDefault());addEventListener('resize',()=>{fit();region='';go()});
+document.fonts.ready.then(go);tell({do:'ready'});
+</script></body></html>

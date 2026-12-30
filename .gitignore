@@ -1,0 +1,3 @@
+__pycache__/
+*.pyc
+src/hygdata_v41.csv
