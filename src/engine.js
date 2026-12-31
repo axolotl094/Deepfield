@@ -165,11 +165,21 @@ function drawOrbits(d){const a=Math.min(1,d/(.08*AU)-.15);if(a<=0)return;const l
  for(const o of planets){const dw=o.t==='dwarf planet';line(o.orbit,dw?'#5A4A72':'#33407A',dw?.6:.8,1);const k=((simDay-orbitDay)/period(o.n)%1+1)%1*180,i=Math.floor(k);
   for(let s=0;s<4;s++){const seg=[];for(let j=s*9;j<=(s+1)*9;j++){if(j===0)seg.push(o.p);else seg.push(o.orbit[((i-j+1)%180+180)%180])}line(seg,COL[o.n],(dw?.55:.85)*(1-s/4),dw?1.3:1.8)}}
  ctx.globalAlpha=1;ctx.lineWidth=1}
+const CONS=FIGURES.map(([n,lines])=>{const ids=[...new Set(lines.flat())],m=[0,0,0],far_=[];for(const i of ids){const s=STARS[i],r=Math.hypot(s[0],s[1],s[2]);far_.push(r);for(let j=0;j<3;j++)m[j]+=s[j]/r}
+ far_.sort((a,b)=>a-b);const l=Math.hypot(...m),dir=m.map(v=>v/l),r=far_[far_.length>>1];return{n,t:'constellation',p:[0,0,0],dir,c:dir.map(v=>v*r),lines,stars:ids.length}});
+let figures=false;try{figures=localStorage.getItem('deepfield.figures')==='1'}catch(e){}
+function drawFigures(d){const chosen=sel.t==='constellation'?sel:null;if((!figures&&!chosen)||d<.05||d>1500||galT()||view==='desktop'&&!figures)return;
+ const path=list=>{ctx.beginPath();for(const o of list)for(const line of o.lines){let pen=false;for(const i of line){const q=proj(STARS[i]);if(!q){pen=false;continue}pen?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);pen=true}}ctx.stroke()};
+ ctx.lineWidth=1;ctx.strokeStyle='#5868B0';if(figures){ctx.globalAlpha=(chosen?.35:.6)*(d<1?1:Math.max(.2,1-Math.log(d)/3.7));path(CONS)}
+ if(chosen){ctx.globalAlpha=.95;ctx.strokeStyle='#A9BBFF';ctx.lineWidth=1.6;path([chosen])}
+ ctx.globalAlpha=1;ctx.lineWidth=1;
+ for(const o of d>8?(chosen?[chosen]:[]):chosen?[chosen,...(figures?CONS.filter(c=>c!==chosen):[])]:CONS){const q=proj(o.c);if(q&&q[0]<W&&q[1]>0&&q[1]<H)label(o,q,o===chosen?'#E6EBFA':'#7F8CC4',-o.n.length*3.5,o===chosen)}}
 const PROPER=named.slice(),known=()=>PROPER.filter(s=>s!==sel&&(s.mag<1.6||Math.hypot(...s.p)<2.7));
 function frame(){queued=false;kind='';step();
  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp_=Math.sin(cam.pitch),d=cam.d;basis=[[-sy,cy,0],[-sp_*cy,-sp_*sy,cp],[-cp*cy,-cp*sy,-sp_]].map(v=>turn(v,lean(d)));
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#05070F';ctx.fillRect(0,0,W,H);hits=[];boxes=document.body.classList.contains('clean')?[]:blocked.slice();
  if(d>200){drawMW(d);kind='stars'}if(d<20000&&!galT()){drawStars();kind='stars'}
+ drawFigures(d);
  objects();
  if(d<.05){drawOrbits(d);const K=H*.9,names=[],size=(o,q)=>Math.max(o.min*Math.min(1,.55+20*AU/d),o.R*K/q[2]),list=[];
   for(const o of worlds){if(o.parent)continue;const q=proj(o.p);if(q)list.push([o,q]);if(!o.moons)continue;
@@ -182,7 +192,7 @@ function frame(){queued=false;kind='';step();
    if(r>40)kind='ball';const isS=o.n==='Saturn'&&r>3;if(isS)rings(o,q,r,false);if(o.parent&&r<3.5){ctx.fillStyle=o.col;ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fill()}else ctx.drawImage(ball(o,r),q[0]-r,q[1]-r,r*2,r*2);if(isS)rings(o,q,r,true);
    if(o===sel||o===sun||(o.parent?px>24:d<o.au*AU*(o.t==='planet'?40:9)))names.push([o,q,r])}
   const rank=o=>o===sel?0:o.t==='planet'||o===sun?1:o.parent&&o.parent===sel?2:3;names.sort((a,b)=>rank(a[0])-rank(b[0]));for(const [o,q,r] of names)if(r<90&&!list.some(([k,p])=>p[2]<q[2]&&Math.hypot(p[0]-q[0],p[1]-q[1])<k.R*H*.9/p[2]))label(o,q,o===sun?'#F2B56B':o.t==='planet'||o===sel?'#E6EBFA':'#A3AFD6',r*(o.n==='Saturn'?2.2:1)+7,o===sel)}
- else if(d<1e5){const q=proj(sun.p);if(q){glowAt(q,11,'#f2b56b',.9);ctx.fillStyle='#FFE9C8';ctx.fillRect(q[0]-1.5,q[1]-1.5,3,3);label(sun,q,'#F2B56B',9,sel===sun)}}
+ else if(d<1e5&&!(sel.t==='constellation'&&d<1)){const q=proj(sun.p);if(q){glowAt(q,11,'#f2b56b',.9);ctx.fillStyle='#FFE9C8';ctx.fillRect(q[0]-1.5,q[1]-1.5,3,3);label(sun,q,'#F2B56B',9,sel===sun)}}
  if(sel.mag!==undefined&&d<2000){const q=proj(sel.p);if(q){glowAt(q,Math.min(60,12+30/d),STARS[sel.i][4].toLowerCase(),.95);label(sel,q,'#E6EBFA',12,true)}}
  if(d>.3&&d<150)for(const s of known()){if(s===sel)continue;const q=proj(s.p);if(q)label(s,q,'#A3AFD6')}
  if(d>5)for(const o of DSO){const far_=o.ly*LY;if(gone(o)||(o!==sel&&(d<30||far_>d*30||far_<d/60)))continue;const q=proj(o.p);if(!q)continue;const px=pxOf(o,q);
@@ -201,16 +211,18 @@ let cardAt='';function card(){const o=sel;let a,b;
  if(o===sun){a='Our star';b='Planets, dwarf planets and moons, placed where they are today'}
  else if(o.parent){const far_=Math.hypot(...o.p.map((v,i)=>v-o.parent.p[i]));a=`Moon of ${o.parent.n}, ${kmText(far_)} km from it`;b=`One orbit takes ${turn_(o.days)}. ${num(BODY[o.n][0]*2)} km wide`}
  else if(o.R){const e=Math.hypot(...o.p.map((v,i)=>v-planets[2].p[i]))/AU,big=o.moons?o.moons.length:0;a=`${cap(o.t)}, ${num(o.au,2)} AU from the Sun`;b=(o.n==='Earth'?'':`${mins(e*8.3167)} from Earth. `)+`One orbit takes ${turn_(period(o.n))}`+(o.n==='Haumea'?'. Really egg-shaped, drawn round here':'')}
+ else if(o.t==='constellation'){a=`Constellation, ${o.stars} stars in its figure`;b='Seen from the Sun. Zoom out and drag to see how far apart its stars really are'}
  else if(o.mag!==undefined){a=`Star, ${far(o.ly)} away`;b=`Magnitude ${num(o.mag,1)} seen from Earth`}
  else{a=`${cap(o.t)}, about ${far(o.ly)} away`;b=o.t==='black hole'?'Illustrative model':`Roughly ${far(SIZE[o.n]*2)} across. Illustrative model`}
  const k=o.n+a+b;if(k===cardAt)return;cardAt=k;const e=$('words').children;e[0].textContent=o.n;e[1].textContent=a;e[2].textContent=b;const kin=o===sun?DWARFS.map(n=>planets.find(p=>p.n===n)):o.parent?[o.parent,...o.parent.moons.filter(m=>m!==o)]:o.moons||[];$('kin').innerHTML='';for(const k of kin){const c=document.createElement('button');c.type='button';c.textContent=k.n;c.onclick=()=>fly(k);$('kin').append(c)}block()}
 function pick(o){sel=o;card()}
-function fly(o){pick(o);const r=Math.hypot(...o.p);if(o===sun)flyTo(o.p,.035*AU,undefined,.3);
+function fly(o){pick(o);const r=Math.hypot(...o.p);if(o.t==='constellation'){const d=.06,s=turn(o.dir,-lean(d));flyTo([0,0,0],d,Math.atan2(-s[1],-s[0]),Math.asin(-s[2]))}else if(o===sun)flyTo(o.p,.035*AU,undefined,.3);
  else if(o.R){const s=turn(o.p.map(v=>-v/r),-TILT);flyTo(o.p,o.R*(o.n==='Saturn'?8.5:5),Math.atan2(s[1],s[0])+.75,.22)} // arrive on the sunlit side
  else if(o.mag!==undefined)flyTo(o.p,3);else{const d=SIZE[o.n]*LY*2.6,s=turn(o.p.map(v=>-v/r),-lean(d));flyTo(o.p,d,Math.atan2(s[1],s[0]),Math.asin(s[2]))}}
 stops.forEach(b=>b.onclick=()=>{const [t,d,p]=VIEW[b.dataset.go];pick(sun);flyTo(t,d,undefined,p)});
 const GREEK={Alp:'Alpha',Bet:'Beta',Gam:'Gamma',Del:'Delta',Eps:'Epsilon',Zet:'Zeta',Eta:'Eta',The:'Theta',Iot:'Iota',Kap:'Kappa',Lam:'Lambda',Mu:'Mu',Nu:'Nu',Xi:'Xi',Omi:'Omicron',Pi:'Pi',Rho:'Rho',Sig:'Sigma',Tau:'Tau',Ups:'Upsilon',Phi:'Phi',Chi:'Chi',Psi:'Psi',Ome:'Omega'};
 const BOOK=all.map(o=>({n:o.n,k:o.n.toLowerCase(),o,m:o.mag===undefined?-5:o.mag})),byStar=new Map(named.map(s=>[s.i,s]));
+for(const o of CONS)BOOK.push({n:o.n,k:o.n.toLowerCase(),o,m:-6});
 for(const [i,b,con,hip] of ALT){const [g,k]=b.split('-'),n=b?`${GREEK[g]||g}${k?' '+k:''} ${con}`:'',s=byStar.get(i);
  const o=s||{i,n:n||`HIP ${hip}`,t:'star',p:STARS[i].slice(0,3),mag:STARS[i][3],ly:Math.hypot(STARS[i][0],STARS[i][1],STARS[i][2])/LY};
  if(!s)named.push(o);BOOK.push({n:s&&n?`${n} (${s.n})`:s?s.n:o.n,k:`${n} hip ${hip}`.toLowerCase(),o,m:o.mag+.01,alt:true})}
@@ -247,8 +259,11 @@ let toastT;function toast(s){$('toast').textContent=s;$('toast').classList.add('
 function clean(v,quiet){document.body.classList.toggle('clean',v);$('ui').inert=v;if(v){cv.focus({preventScroll:true});if(!quiet)toast('Double tap to bring the controls back')}else $('toast').classList.remove('on')}
 const toggle=()=>WALL?askView(view==='clean'?'desktop':'clean'):clean(!document.body.classList.contains('clean'));
 $('hide').onclick=()=>clean(true);
+function setFigures(v){figures=v;$('cons').setAttribute('aria-pressed',v);try{localStorage.setItem('deepfield.figures',v?'1':'0')}catch(e){}if(!v&&sel.t==='constellation')pick(sun);draw()}
+$('cons').onclick=()=>{const v=!figures;setFigures(v);if(v&&(cam.d<.05||cam.d>1)){pick(sun);flyTo([0,0,0],.06)}};
+$('cons').setAttribute('aria-pressed',figures);
 $('info').onclick=()=>{const v=$('about').hidden;$('about').hidden=!v;$('info').setAttribute('aria-expanded',v)};
-addEventListener('keydown',e=>{if(e.target===$('q')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='h'||e.key==='H')toggle();else if(e.key==='Escape')WALL?askView('desktop'):clean(false)});
+addEventListener('keydown',e=>{if(e.target===$('q')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='h'||e.key==='H')toggle();else if(e.key==='c'||e.key==='C')$('cons').click();else if(e.key==='Escape')WALL?askView('desktop'):clean(false)});
 // ---- touch and mouse ----
 let moved=0,pinch=0,lastTap=null,tapT=0;const pts=new Map();
 const zoom=f=>{goal=null;touched=performance.now();cam.d=Math.min(8e8,Math.max(sel.R?sel.R*2.6:.02*AU,cam.d*f));draw()};
@@ -260,7 +275,7 @@ cv.onpointermove=e=>{const old=pts.get(e.pointerId);if(!old)return;const dx=e.cl
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type!=='pointerup'||moved>=8||pts.size)return;const t=performance.now();
  if(lastTap&&t-lastTap[2]<320&&Math.hypot(lastTap[0]-e.clientX,lastTap[1]-e.clientY)<40){lastTap=null;clearTimeout(tapT);toggle();return}
  lastTap=[e.clientX,e.clientY,t];const o=nearest(e.clientX,e.clientY,34);if(o)tapT=setTimeout(()=>fly(o),330)}; // wait, in case it is a double tap
-cv.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0015),o=f<1&&nearest(e.clientX,e.clientY,60);if(o){if(o!==sel)pick(o);cam.t=cam.t.map((v,i)=>v+(o.p[i]-v)*Math.min(1,(1-f)*1.8))}zoom(f)},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(Math.max(-120,Math.min(120,e.deltaY))*.0015),o=f<1&&nearest(e.clientX,e.clientY,60);if(o&&o.t!=='constellation'){if(o!==sel)pick(o);cam.t=cam.t.map((v,i)=>v+(o.p[i]-v)*Math.min(1,(1-f)*1.8))}zoom(f)},{passive:false});
 addEventListener('resize',()=>{railAt='';size()});if(innerWidth<=520)$('q').placeholder='Search';
 place();speedUI();setPaused(false);card();clock();size();document.fonts&&document.fonts.ready.then(()=>{block();draw()});
 const WALL=location.hash.startsWith('#wallpaper');let place_={place:'Bengaluru',lat:12.97,lon:77.59},view='map';

@@ -68,7 +68,7 @@ if [ ! -e "$config/deepfield.json" ]; then
   /usr/bin/python3 "$app/settings.py" place "$config/deepfield.json" </dev/tty 2>/dev/null || /usr/bin/python3 "$app/settings.py" place "$config/deepfield.json" </dev/null
 fi
 
-if [ "$cosmic" ]; then
+if [ "$cosmic" ] && [ -z "${DEEPFIELD_UPDATE:-}" ]; then
   say "Colours and bar"
   cosmic-settings appearance import "$app/deepfield.ron" || echo "The colours could not be applied. In Settings > Desktop > Appearance, import $app/deepfield.ron yourself."
   /usr/bin/python3 "$app/settings.py"
@@ -80,7 +80,8 @@ case $desktop in
   say "Three-finger swipe"
   echo "This needs your password once. It lets your own login read the touchpad (only the touchpad, never the keyboard)."
   rule='ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", TAG+="uaccess"'
-  if printf '%s\n' "$rule" | sudo tee /etc/udev/rules.d/70-deepfield-touchpad.rules >/dev/null; then
+  if [ "$(cat /etc/udev/rules.d/70-deepfield-touchpad.rules 2>/dev/null)" = "$rule" ]; then echo "Already set up."
+  elif printf '%s\n' "$rule" | sudo tee /etc/udev/rules.d/70-deepfield-touchpad.rules >/dev/null; then
     sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=input --action=change && sudo udevadm settle || true
   else echo "Skipped. Everything else still works."; fi ;;
 esac
@@ -88,6 +89,7 @@ esac
 say "Starting it"
 setsid -f sh "$app/start.sh" >/dev/null 2>&1 </dev/null
 sleep 3; cat "$app/log.txt" 2>/dev/null || true
+if [ "${DEEPFIELD_UPDATE:-}" ]; then say "Updated."; exit 0; fi
 say "Done.${cosmic:+ Log out and back in once to finish.}"
 line="sh $app/start.sh"
 case $desktop in                                       # the first three don't start things at login by themselves

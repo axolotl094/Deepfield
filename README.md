@@ -27,6 +27,10 @@ On GNOME:
 |---|---|
 | ![Moon phase, planets and calendar](screenshots/tonight.png) | ![Saturn and its moons](screenshots/universe.png) |
 
+## Constellations
+
+Press the **Constellations** button (or C) to draw all 88, or search for one by name.
+
 ## Just want the map?
 
 [Open it in your browser](https://axolotl094.github.io/Deepfield/), or download [`app/universe.html`](app/universe.html) to use it offline. It is one file and works on any computer.
@@ -73,6 +77,16 @@ Apart from COSMIC, these were tested in virtual sessions rather than on real lap
 The installer asks for your location, for rise and set times. It stays on your computer. Where the swipe is used, it also asks for your password once, to let your login read the touchpad. It never reads the keyboard.
 
 The Ubuntu command has been tested. The others are given in good faith, so please open an issue if a name is wrong.
+
+## Updating
+
+Run this from the folder you cloned. It downloads what's new and installs it over your copy:
+
+```sh
+bash update.sh
+```
+
+No need to undo or delete anything first. Your town and your saved old look are kept.
 
 ## Undo it
 

@@ -6,6 +6,7 @@ You only need this if you change something here. It downloads the HYG star catal
 import base64
 import csv
 import json
+import math
 import urllib.request
 from pathlib import Path
 
@@ -49,6 +50,32 @@ def catalogue():
     return stars, speeds, names
 
 
+def figures(stars):
+    """The 88 constellations, each line point snapped to the star it stands on."""
+    def unit(v):
+        n = math.sqrt(sum(a * a for a in v))
+        return [a / n for a in v]
+    sky = [(unit(s[:3]), i, s[3]) for i, s in enumerate(stars) if s[3] <= 6.8 and any(s[:3])]
+    out, worst = [], 0
+    for name, lines in json.loads(read("constellations.json")).values():
+        picked = []
+        for line in lines:
+            ids = []
+            for ra, dec in line:
+                a, d = math.radians(ra), math.radians(dec)
+                place = [math.cos(d) * math.cos(a), math.cos(d) * math.sin(a), math.sin(d)]
+                want = [sum(x * y for x, y in zip(row, place)) for row in G]
+                dots = [(sum(x * y for x, y in zip(u, want)), i, mag) for u, i, mag in sky]
+                near = [t for t in dots if t[0] > math.cos(math.radians(.15))]
+                best = min(near, key=lambda t: t[2]) if near else max(dots)
+                worst = max(worst, math.degrees(math.acos(min(1, best[0]))))
+                ids.append(best[1])
+            picked.append(ids)
+        out.append([name, picked])
+    print(f"{len(out)} constellations, worst star match {worst:.2f} degrees")
+    return out
+
+
 def dwarfs():
     out = {}
     for name, (a, e, i, node, peri, anomaly, epoch) in DWARFS.items():
@@ -69,7 +96,7 @@ def main():
         urllib.request.urlretrieve(URL, STARS)
     stars, speeds, names = catalogue()
     font = base64.b64encode((HERE / "SpaceGrotesk-latin.woff2").read_bytes()).decode()
-    script = "const ALT=" + small(names) + ";\n" + read("data.js").replace("__DWARFS__", small(dwarfs())) + read("sky.js") + read("engine.js")
+    script = "const ALT=" + small(names) + ", FIGURES=" + small(figures(stars)) + ";\n" + read("data.js").replace("__DWARFS__", small(dwarfs())) + read("sky.js") + read("engine.js")
     script = script.replace("__STARS__", small(stars)).replace("__VEL__", small(speeds)).replace("__LAND__", read("land.b64"))
     pages = {
         "universe.html": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Deep Field universe</title>\n<style>\n"
