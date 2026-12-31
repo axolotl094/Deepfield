@@ -165,8 +165,8 @@ function drawOrbits(d){const a=Math.min(1,d/(.08*AU)-.15);if(a<=0)return;const l
  for(const o of planets){const dw=o.t==='dwarf planet';line(o.orbit,dw?'#5A4A72':'#33407A',dw?.6:.8,1);const k=((simDay-orbitDay)/period(o.n)%1+1)%1*180,i=Math.floor(k);
   for(let s=0;s<4;s++){const seg=[];for(let j=s*9;j<=(s+1)*9;j++){if(j===0)seg.push(o.p);else seg.push(o.orbit[((i-j+1)%180+180)%180])}line(seg,COL[o.n],(dw?.55:.85)*(1-s/4),dw?1.3:1.8)}}
  ctx.globalAlpha=1;ctx.lineWidth=1}
-const CONS=FIGURES.map(([n,lines])=>{const ids=[...new Set(lines.flat())],m=[0,0,0],far_=[];for(const i of ids){const s=STARS[i],r=Math.hypot(s[0],s[1],s[2]);far_.push(r);for(let j=0;j<3;j++)m[j]+=s[j]/r}
- far_.sort((a,b)=>a-b);const l=Math.hypot(...m),dir=m.map(v=>v/l),r=far_[far_.length>>1];return{n,t:'constellation',p:[0,0,0],dir,c:dir.map(v=>v*r),lines,stars:ids.length}});
+const CONS=FIGURES.map(([n,lines,hindi])=>{const ids=[...new Set(lines.flat())],m=[0,0,0],far_=[];for(const i of ids){const s=STARS[i],r=Math.hypot(s[0],s[1],s[2]);far_.push(r);for(let j=0;j<3;j++)m[j]+=s[j]/r}
+ far_.sort((a,b)=>a-b);const l=Math.hypot(...m),dir=m.map(v=>v/l),r=far_[far_.length>>1];return{n,hi:hindi[0],said:hindi,t:'constellation',p:[0,0,0],dir,c:dir.map(v=>v*r),lines,stars:ids.length}});
 let figures=false;try{figures=localStorage.getItem('deepfield.figures')==='1'}catch(e){}
 function drawFigures(d){const chosen=sel.t==='constellation'?sel:null;if((!figures&&!chosen)||d<.05||d>1500||galT()||view==='desktop'&&!figures)return;
  const path=list=>{ctx.beginPath();for(const o of list)for(const line of o.lines){let pen=false;for(const i of line){const q=proj(STARS[i]);if(!q){pen=false;continue}pen?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);pen=true}}ctx.stroke()};
@@ -211,7 +211,7 @@ let cardAt='';function card(){const o=sel;let a,b;
  if(o===sun){a='Our star';b='Planets, dwarf planets and moons, placed where they are today'}
  else if(o.parent){const far_=Math.hypot(...o.p.map((v,i)=>v-o.parent.p[i]));a=`Moon of ${o.parent.n}, ${kmText(far_)} km from it`;b=`One orbit takes ${turn_(o.days)}. ${num(BODY[o.n][0]*2)} km wide`}
  else if(o.R){const e=Math.hypot(...o.p.map((v,i)=>v-planets[2].p[i]))/AU,big=o.moons?o.moons.length:0;a=`${cap(o.t)}, ${num(o.au,2)} AU from the Sun`;b=(o.n==='Earth'?'':`${mins(e*8.3167)} from Earth. `)+`One orbit takes ${turn_(period(o.n))}`+(o.n==='Haumea'?'. Really egg-shaped, drawn round here':'')}
- else if(o.t==='constellation'){a=`Constellation, ${o.stars} stars in its figure`;b='Seen from the Sun. Zoom out and drag to see how far apart its stars really are'}
+ else if(o.t==='constellation'){a=`${o.hi} · Constellation, ${o.stars} stars in its figure`;b='Seen from the Sun. Zoom out and drag to see how far apart its stars really are'}
  else if(o.mag!==undefined){a=`Star, ${far(o.ly)} away`;b=`Magnitude ${num(o.mag,1)} seen from Earth`}
  else{a=`${cap(o.t)}, about ${far(o.ly)} away`;b=o.t==='black hole'?'Illustrative model':`Roughly ${far(SIZE[o.n]*2)} across. Illustrative model`}
  const k=o.n+a+b;if(k===cardAt)return;cardAt=k;const e=$('words').children;e[0].textContent=o.n;e[1].textContent=a;e[2].textContent=b;const kin=o===sun?DWARFS.map(n=>planets.find(p=>p.n===n)):o.parent?[o.parent,...o.parent.moons.filter(m=>m!==o)]:o.moons||[];$('kin').innerHTML='';for(const k of kin){const c=document.createElement('button');c.type='button';c.textContent=k.n;c.onclick=()=>fly(k);$('kin').append(c)}block()}
@@ -222,7 +222,7 @@ function fly(o){pick(o);const r=Math.hypot(...o.p);if(o.t==='constellation'){con
 stops.forEach(b=>b.onclick=()=>{const [t,d,p]=VIEW[b.dataset.go];pick(sun);flyTo(t,d,undefined,p)});
 const GREEK={Alp:'Alpha',Bet:'Beta',Gam:'Gamma',Del:'Delta',Eps:'Epsilon',Zet:'Zeta',Eta:'Eta',The:'Theta',Iot:'Iota',Kap:'Kappa',Lam:'Lambda',Mu:'Mu',Nu:'Nu',Xi:'Xi',Omi:'Omicron',Pi:'Pi',Rho:'Rho',Sig:'Sigma',Tau:'Tau',Ups:'Upsilon',Phi:'Phi',Chi:'Chi',Psi:'Psi',Ome:'Omega'};
 const BOOK=all.map(o=>({n:o.n,k:o.n.toLowerCase(),o,m:o.mag===undefined?-5:o.mag})),byStar=new Map(named.map(s=>[s.i,s]));
-for(const o of CONS)BOOK.push({n:o.n,k:o.n.toLowerCase(),o,m:-6});
+for(const o of CONS)for(const k of [o.n,...o.said])BOOK.push({n:`${o.n} · ${o.hi}`,k:k.toLowerCase(),o,m:-6});
 for(const [i,b,con,hip] of ALT){const [g,k]=b.split('-'),n=b?`${GREEK[g]||g}${k?' '+k:''} ${con}`:'',s=byStar.get(i);
  const o=s||{i,n:n||`HIP ${hip}`,t:'star',p:STARS[i].slice(0,3),mag:STARS[i][3],ly:Math.hypot(STARS[i][0],STARS[i][1],STARS[i][2])/LY};
  if(!s)named.push(o);BOOK.push({n:s&&n?`${n} (${s.n})`:s?s.n:o.n,k:`${n} hip ${hip}`.toLowerCase(),o,m:o.mag+.01,alt:true})}

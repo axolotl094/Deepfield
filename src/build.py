@@ -57,7 +57,7 @@ def figures(stars):
         return [a / n for a in v]
     sky = [(unit(s[:3]), i, s[3]) for i, s in enumerate(stars) if s[3] <= 6.8 and any(s[:3])]
     out, worst = [], 0
-    for name, lines in json.loads(read("constellations.json")).values():
+    for name, lines, hindi in json.loads(read("constellations.json")).values():
         picked = []
         for line in lines:
             ids = []
@@ -71,7 +71,7 @@ def figures(stars):
                 worst = max(worst, math.degrees(math.acos(min(1, best[0]))))
                 ids.append(best[1])
             picked.append(ids)
-        out.append([name, picked])
+        out.append([name, picked, hindi])
     print(f"{len(out)} constellations, worst star match {worst:.2f} degrees")
     return out
 
@@ -98,9 +98,10 @@ def main():
     font = base64.b64encode((HERE / "SpaceGrotesk-latin.woff2").read_bytes()).decode()
     script = "const ALT=" + small(names) + ", FIGURES=" + small(figures(stars)) + ";\n" + read("data.js").replace("__DWARFS__", small(dwarfs())) + read("sky.js") + read("engine.js")
     script = script.replace("__STARS__", small(stars)).replace("__VEL__", small(speeds)).replace("__LAND__", read("land.b64"))
+    hindi = base64.b64encode((HERE / "NotoSansDevanagari.woff2").read_bytes()).decode()
     pages = {
         "universe.html": "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Deep Field universe</title>\n<style>\n"
-        + read("style.css").replace("__FONT__", font) + "</style></head><body>\n" + read("body.html") + "<script>\n" + script + "</script></body></html>\n",
+        + read("style.css").replace("__FONT__", font).replace("__HINDI__", hindi) + "</style></head><body>\n" + read("body.html") + "<script>\n" + script + "</script></body></html>\n",
         "tonight.html": read("tonight.src.html").replace("__FONT__", font).replace("/*CORE*/", read("core.js") + read("sky.js")),
         "dock.html": read("dock.src.html").replace("__FONT__", font),
     }

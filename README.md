@@ -29,7 +29,7 @@ On GNOME:
 
 ## Constellations
 
-Press the **Constellations** button (or C) to draw all 88, or search for one by name.
+Press the **Constellations** button (or C) to draw all 88, or search for one by name, in English or Hindi (`Leo`, `सिंह`, `singh`).
 
 ## Just want the map?
 

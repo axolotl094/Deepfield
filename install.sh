@@ -21,11 +21,12 @@ elif command -v dnf >/dev/null; then need="sudo dnf install python3-gobject gtk-
 elif command -v apt >/dev/null; then need="sudo apt install python3-gi gir1.2-gtklayershell-0.1 gir1.2-webkit2-4.1 gir1.2-wnck-3.0"
 elif command -v zypper >/dev/null; then need="sudo zypper install python3-gobject-Gdk typelib-1_0-GtkLayerShell-0_1 typelib-1_0-WebKit2-4_1 typelib-1_0-Wnck-3_0"
 else need="PyGObject, gtk-layer-shell, libwnck 3 and WebKitGTK 4.1 (the GTK 3 version), from your distribution"; fi
-/usr/bin/python3 - <<'P' || stop "Install these first, then run this again:   $need"
-import sys
+wnck=; case $desktop in *GNOME*|*Unity*|*Pantheon*) wnck=1 ;; esac; [ -n "${WAYLAND_DISPLAY:-}" ] || wnck=1
+WNCK=$wnck /usr/bin/python3 - <<'P' || stop "Install these first, then run this again:   $need"
+import os, sys
 try:
     import gi
-    for n, v in (("Gdk", "3.0"), ("Gtk", "3.0"), ("GtkLayerShell", "0.1"), ("WebKit2", "4.1"), ("Wnck", "3.0")):
+    for n, v in (("Gdk", "3.0"), ("Gtk", "3.0"), ("GtkLayerShell", "0.1"), ("WebKit2", "4.1")) + ((("Wnck", "3.0"),) if os.environ["WNCK"] else ()):
         gi.require_version(n, v)
 except (ImportError, ValueError) as e:
     sys.exit(f"Missing: {e}")

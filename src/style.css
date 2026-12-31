@@ -1,3 +1,4 @@
+@font-face{font-family:'Space Grotesk';src:url(data:font/woff2;base64,__HINDI__) format('woff2');unicode-range:U+0900-097F,U+200C-200D}
 @font-face{font-family:'Space Grotesk';src:url(data:font/woff2;base64,__FONT__) format('woff2');font-weight:300 700}
 :root{--ink:#E6EBFA;--soft:#A3AFD6;--line:#2A355F;--panel:rgba(11,16,34,.9);--blue:#8FA8FF;--amber:#F2B56B}
 *{box-sizing:border-box}
