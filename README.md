@@ -31,6 +31,10 @@ On GNOME:
 
 Press the **Constellations** button (or C) to draw all 88, or search for one by name, in English or Hindi (`Leo`, `सिंह`, `singh`).
 
+## Cepheid variables
+
+Press **Cepheids** (or V) to watch twelve well-known ones pulse, or search a name like `Delta Cephei`. Their periods and brightness ranges are real, shown with one day every second; distances are approximate.
+
 ## Just want the map?
 
 [Open it in your browser](https://axolotl094.github.io/Deepfield/), or download [`app/universe.html`](app/universe.html) to use it offline. It is one file and works on any computer.

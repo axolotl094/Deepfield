@@ -32,12 +32,16 @@ def small(x):
 def catalogue():
     """Stars you can see (magnitude 6.8 or brighter) plus everything within 10 parsecs."""
     stars, speeds, names = [], [], []
+    cepheids = {str(c[1]): c[4] / 3.26156 for c in json.loads(read("cepheids.json"))}      # better distances, in parsecs
     with open(STARS, newline="") as f:
         for r in csv.DictReader(f):
             dist, mag = float(r["dist"] or 0), float(r["mag"])
-            if not (0 < dist < 100000) or not (mag <= 6.8 or dist <= 10):
+            better = cepheids.get(r["hip"])
+            if not better and (not (0 < dist < 100000) or not (mag <= 6.8 or dist <= 10)):
                 continue
             place = [float(r[k]) for k in "xyz"]
+            if better:
+                place = [a * better / dist for a in place]
             speed = [float(r[k] or 0) * 1e6 for k in ("vx", "vy", "vz")]
             if sum(a * a for a in speed) ** .5 > 600:      # impossible speeds come from bad distances
                 speed = [0, 0, 0]
@@ -96,7 +100,7 @@ def main():
         urllib.request.urlretrieve(URL, STARS)
     stars, speeds, names = catalogue()
     font = base64.b64encode((HERE / "SpaceGrotesk-latin.woff2").read_bytes()).decode()
-    script = "const ALT=" + small(names) + ", FIGURES=" + small(figures(stars)) + ";\n" + read("data.js").replace("__DWARFS__", small(dwarfs())) + read("sky.js") + read("engine.js")
+    script = "const ALT=" + small(names) + ", FIGURES=" + small(figures(stars)) + ", CEPHEIDS=" + read("cepheids.json") + ";\n" + read("data.js").replace("__DWARFS__", small(dwarfs())) + read("sky.js") + read("engine.js")
     script = script.replace("__STARS__", small(stars)).replace("__VEL__", small(speeds)).replace("__LAND__", read("land.b64"))
     hindi = base64.b64encode((HERE / "NotoSansDevanagari.woff2").read_bytes()).decode()
     pages = {

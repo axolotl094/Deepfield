@@ -174,12 +174,26 @@ function drawFigures(d){const chosen=sel.t==='constellation'?sel:null;if((!figur
  if(chosen){ctx.globalAlpha=.95;ctx.strokeStyle='#A9BBFF';ctx.lineWidth=1.6;path([chosen])}
  ctx.globalAlpha=1;ctx.lineWidth=1;
  for(const o of d>8?(chosen?[chosen]:[]):chosen?[chosen,...(figures?CONS.filter(c=>c!==chosen):[])]:CONS){const q=proj(o.c);if(q&&q[0]<W&&q[1]>0&&q[1]<H)label(o,q,o===chosen?'#E6EBFA':'#7F8CC4',-o.n.length*3.5,o===chosen)}}
+// Cepheids, pulsing with their real periods and brightness ranges, but with a day going by every second
+const CEPH=CEPHEIDS.map(([n,hip,ra,dec,ly,days,hi,lo,con,even,said])=>({n,t:'cepheid',p:eq(ra,dec,ly*LY),ly,days,hi,lo,con,even,said}));
+let cepheids=false;try{cepheids=localStorage.getItem('deepfield.cepheids')==='1'}catch(e){}
+// 1 at brightest, 0 at faintest: most brighten quickly and fade slowly
+const pulse=(o,t)=>{const x=(t/o.days)%1;return o.even?.5+.5*Math.cos(6.2832*x):x<.3?.5-.5*Math.cos(Math.PI*x/.3):.5+.5*Math.cos(Math.PI*(x-.3)/.7)};
+let beat=0;function drawCepheids(d){const chosen=sel.t==='cepheid'?sel:null;if((!cepheids&&!chosen)||d<.05||d>6000||galT()||view!=='map'&&view!=='explore')return;
+ const t=performance.now()/1000;let seen=false;
+ for(const o of chosen?[chosen,...(cepheids?CEPH.filter(c=>c!==chosen):[])]:CEPH){const q=proj(o.p);if(!q||q[0]<-40||q[0]>W+40||q[1]<-40||q[1]>H+40)continue;seen=true;
+  const f=pulse(o,t),k=Math.min(1,(o.lo-o.hi)/.9),big=o===chosen&&d<60,r=(big?34:9)*(1+1.3*k*f);
+  ctx.globalCompositeOperation='lighter';glowAt(q,r,f>.5?'#fff1d6':'#ffc27a',.55+.45*(k*f+1-k));ctx.globalCompositeOperation='source-over';
+  ctx.fillStyle='#FFF6E4';ctx.beginPath();ctx.arc(q[0],q[1],(big?5:1.8)*(1+.7*k*f),0,7);ctx.fill();
+  label(o,q,o===chosen?'#E6EBFA':'#F2CE96',r*.6+7,o===chosen);
+  if(o===chosen){ctx.font="13px 'Space Grotesk',system-ui,sans-serif";ctx.fillStyle='#A3AFD6';ctx.fillText('magnitude '+(o.lo-(o.lo-o.hi)*f).toFixed(2),q[0]+r*.6+7,q[1]+22)}}
+ if(seen&&!beat&&!document.hidden)beat=setTimeout(()=>{beat=0;draw()},80)}
 const PROPER=named.slice(),known=()=>PROPER.filter(s=>s!==sel&&(s.mag<1.6||Math.hypot(...s.p)<2.7));
 function frame(){queued=false;kind='';step();
  const cy=Math.cos(cam.yaw),sy=Math.sin(cam.yaw),cp=Math.cos(cam.pitch),sp_=Math.sin(cam.pitch),d=cam.d;basis=[[-sy,cy,0],[-sp_*cy,-sp_*sy,cp],[-cp*cy,-cp*sy,-sp_]].map(v=>turn(v,lean(d)));
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#05070F';ctx.fillRect(0,0,W,H);hits=[];boxes=document.body.classList.contains('clean')?[]:blocked.slice();
  if(d>200){drawMW(d);kind='stars'}if(d<20000&&!galT()){drawStars();kind='stars'}
- drawFigures(d);
+ drawFigures(d);drawCepheids(d);
  objects();
  if(d<.05){drawOrbits(d);const K=H*.9,names=[],size=(o,q)=>Math.max(o.min*Math.min(1,.55+20*AU/d),o.R*K/q[2]),list=[];
   for(const o of worlds){if(o.parent)continue;const q=proj(o.p);if(q)list.push([o,q]);if(!o.moons)continue;
@@ -211,21 +225,25 @@ let cardAt='';function card(){const o=sel;let a,b;
  if(o===sun){a='Our star';b='Planets, dwarf planets and moons, placed where they are today'}
  else if(o.parent){const far_=Math.hypot(...o.p.map((v,i)=>v-o.parent.p[i]));a=`Moon of ${o.parent.n}, ${kmText(far_)} km from it`;b=`One orbit takes ${turn_(o.days)}. ${num(BODY[o.n][0]*2)} km wide`}
  else if(o.R){const e=Math.hypot(...o.p.map((v,i)=>v-planets[2].p[i]))/AU,big=o.moons?o.moons.length:0;a=`${cap(o.t)}, ${num(o.au,2)} AU from the Sun`;b=(o.n==='Earth'?'':`${mins(e*8.3167)} from Earth. `)+`One orbit takes ${turn_(period(o.n))}`+(o.n==='Haumea'?'. Really egg-shaped, drawn round here':'')}
+ else if(o.t==='cepheid'){a=`Cepheid variable in ${o.con}, about ${far(o.ly)} away`;b=`Period ${num(o.days,2)} days, magnitude ${o.hi} to ${o.lo}. Shown sped up: one day every second`}
  else if(o.t==='constellation'){a=`${o.hi} · Constellation, ${o.stars} stars in its figure`;b='Seen from the Sun. Zoom out and drag to see how far apart its stars really are'}
  else if(o.mag!==undefined){a=`Star, ${far(o.ly)} away`;b=`Magnitude ${num(o.mag,1)} seen from Earth`}
  else{a=`${cap(o.t)}, about ${far(o.ly)} away`;b=o.t==='black hole'?'Illustrative model':`Roughly ${far(SIZE[o.n]*2)} across. Illustrative model`}
  const k=o.n+a+b;if(k===cardAt)return;cardAt=k;const e=$('words').children;e[0].textContent=o.n;e[1].textContent=a;e[2].textContent=b;const kin=o===sun?DWARFS.map(n=>planets.find(p=>p.n===n)):o.parent?[o.parent,...o.parent.moons.filter(m=>m!==o)]:o.moons||[];$('kin').innerHTML='';for(const k of kin){const c=document.createElement('button');c.type='button';c.textContent=k.n;c.onclick=()=>fly(k);$('kin').append(c)}block()}
 function pick(o){sel=o;card()}
-function fly(o){pick(o);const r=Math.hypot(...o.p);if(o.t==='constellation'){const d=.06,s=turn(o.dir,-lean(d));flyTo([0,0,0],d,Math.atan2(-s[1],-s[0]),Math.asin(-s[2]))}else if(o===sun)flyTo(o.p,.035*AU,undefined,.3);
+function fly(o){pick(o);const r=Math.hypot(...o.p);if(o.t==='cepheid')flyTo(o.p,3);else if(o.t==='constellation'){const d=.06,s=turn(o.dir,-lean(d));flyTo([0,0,0],d,Math.atan2(-s[1],-s[0]),Math.asin(-s[2]))}else if(o===sun)flyTo(o.p,.035*AU,undefined,.3);
  else if(o.R){const s=turn(o.p.map(v=>-v/r),-TILT);flyTo(o.p,o.R*(o.n==='Saturn'?8.5:5),Math.atan2(s[1],s[0])+.75,.22)} // arrive on the sunlit side
  else if(o.mag!==undefined)flyTo(o.p,3);else{const d=SIZE[o.n]*LY*2.6,s=turn(o.p.map(v=>-v/r),-lean(d));flyTo(o.p,d,Math.atan2(s[1],s[0]),Math.asin(s[2]))}}
 stops.forEach(b=>b.onclick=()=>{const [t,d,p]=VIEW[b.dataset.go];pick(sun);flyTo(t,d,undefined,p)});
 const GREEK={Alp:'Alpha',Bet:'Beta',Gam:'Gamma',Del:'Delta',Eps:'Epsilon',Zet:'Zeta',Eta:'Eta',The:'Theta',Iot:'Iota',Kap:'Kappa',Lam:'Lambda',Mu:'Mu',Nu:'Nu',Xi:'Xi',Omi:'Omicron',Pi:'Pi',Rho:'Rho',Sig:'Sigma',Tau:'Tau',Ups:'Upsilon',Phi:'Phi',Chi:'Chi',Psi:'Psi',Ome:'Omega'};
 const BOOK=all.map(o=>({n:o.n,k:o.n.toLowerCase(),o,m:o.mag===undefined?-5:o.mag})),byStar=new Map(named.map(s=>[s.i,s]));
+for(const o of CEPH)for(const k of [o.n,...o.said])BOOK.push({n:o.n,k:k.toLowerCase(),o,m:-6});
 for(const o of CONS)for(const k of [o.n,...o.said])BOOK.push({n:`${o.n} · ${o.hi}`,k:k.toLowerCase(),o,m:-6});
 for(const [i,b,con,hip] of ALT){const [g,k]=b.split('-'),n=b?`${GREEK[g]||g}${k?' '+k:''} ${con}`:'',s=byStar.get(i);
  const o=s||{i,n:n||`HIP ${hip}`,t:'star',p:STARS[i].slice(0,3),mag:STARS[i][3],ly:Math.hypot(STARS[i][0],STARS[i][1],STARS[i][2])/LY};
  if(!s)named.push(o);BOOK.push({n:s&&n?`${n} (${s.n})`:s?s.n:o.n,k:`${n} hip ${hip}`.toLowerCase(),o,m:o.mag+.01,alt:true})}
+// a Cepheid is listed once, as a Cepheid, not again as a plain star
+const twins=new Set(ALT.filter(a=>CEPHEIDS.some(c=>c[1]===a[3])).map(a=>a[0]));for(let i=BOOK.length;i--;)if(twins.has(BOOK[i].o.i))BOOK.splice(i,1);
 const NICK={'pole star':'polaris','north star':'polaris','dog star':'sirius','milky way':'sagittarius a*','black hole':'sagittarius a*','alpha centauri':'rigil kentaurus','seven sisters':'pleiades','crab':'crab nebula'};
 function matches(v){v=v.trim().toLowerCase().replace(/^m\s+(\d)/,'m$1').replace(/^hip\s*(\d)/,'hip $1');if(!v)return[];for(const k in NICK)if(k.startsWith(v)&&v.length>=k.length-3)v=NICK[k];
  const score=e=>e.k===v||e.k.includes('('+v+')')?0:e.k.startsWith(v)?1:e.k.split(/[^a-z0-9*]+/).some(w=>w.startsWith(v))?2:e.k.includes(v)&&v.length>2?3:9,seen=new Set();
@@ -262,8 +280,11 @@ $('hide').onclick=()=>clean(true);
 function setFigures(v){figures=v;$('cons').setAttribute('aria-pressed',v);try{localStorage.setItem('deepfield.figures',v?'1':'0')}catch(e){}if(!v&&sel.t==='constellation')pick(sun);draw()}
 $('cons').onclick=()=>{const v=!figures;setFigures(v);if(v&&(cam.d<.05||cam.d>1)){pick(sun);flyTo([0,0,0],.06)}};
 $('cons').setAttribute('aria-pressed',figures);
+$('ceph').onclick=()=>{cepheids=!cepheids;$('ceph').setAttribute('aria-pressed',cepheids);try{localStorage.setItem('deepfield.cepheids',cepheids?'1':'0')}catch(e){}if(cepheids){pick(sun);flyTo([0,0,0],1900,undefined,1.1)}else if(sel.t==='cepheid')pick(sun);draw()};
+$('ceph').setAttribute('aria-pressed',cepheids);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
 $('info').onclick=()=>{const v=$('about').hidden;$('about').hidden=!v;$('info').setAttribute('aria-expanded',v)};
-addEventListener('keydown',e=>{if(e.target===$('q')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='h'||e.key==='H')toggle();else if(e.key==='c'||e.key==='C')$('cons').click();else if(e.key==='Escape')WALL?askView('desktop'):clean(false)});
+addEventListener('keydown',e=>{if(e.target===$('q')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key==='h'||e.key==='H')toggle();else if(e.key==='c'||e.key==='C')$('cons').click();else if(e.key==='v'||e.key==='V')$('ceph').click();else if(e.key==='Escape')WALL?askView('desktop'):clean(false)});
 // ---- touch and mouse ----
 let moved=0,pinch=0,lastTap=null,tapT=0;const pts=new Map();
 const zoom=f=>{goal=null;touched=performance.now();cam.d=Math.min(8e8,Math.max(sel.R?sel.R*2.6:.02*AU,cam.d*f));draw()};
