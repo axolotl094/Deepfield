@@ -243,7 +243,7 @@ for(const [i,b,con,hip] of ALT){const [g,k]=b.split('-'),n=b?`${GREEK[g]||g}${k?
  const o=s||{i,n:n||`HIP ${hip}`,t:'star',p:STARS[i].slice(0,3),mag:STARS[i][3],ly:Math.hypot(STARS[i][0],STARS[i][1],STARS[i][2])/LY};
  if(!s)named.push(o);BOOK.push({n:s&&n?`${n} (${s.n})`:s?s.n:o.n,k:`${n} hip ${hip}`.toLowerCase(),o,m:o.mag+.01,alt:true})}
 // a Cepheid is listed once, as a Cepheid, not again as a plain star
-const twins=new Set(ALT.filter(a=>CEPHEIDS.some(c=>c[1]===a[3])).map(a=>a[0]));for(let i=BOOK.length;i--;)if(twins.has(BOOK[i].o.i))BOOK.splice(i,1);
+const twins=new Set(ALT.filter(a=>CEPHEIDS.some(c=>c[1]===+a[3])).map(a=>a[0]));for(let i=BOOK.length;i--;)if(twins.has(BOOK[i].o.i))BOOK.splice(i,1);
 const NICK={'pole star':'polaris','north star':'polaris','dog star':'sirius','milky way':'sagittarius a*','black hole':'sagittarius a*','alpha centauri':'rigil kentaurus','seven sisters':'pleiades','crab':'crab nebula'};
 function matches(v){v=v.trim().toLowerCase().replace(/^m\s+(\d)/,'m$1').replace(/^hip\s*(\d)/,'hip $1');if(!v)return[];for(const k in NICK)if(k.startsWith(v)&&v.length>=k.length-3)v=NICK[k];
  const score=e=>e.k===v||e.k.includes('('+v+')')?0:e.k.startsWith(v)?1:e.k.split(/[^a-z0-9*]+/).some(w=>w.startsWith(v))?2:e.k.includes(v)&&v.length>2?3:9,seen=new Set();
